@@ -1,0 +1,19 @@
+[package]
+name = "reflow"
+version = "0.1.0"
+edition = "2024"
+description = "Unwrap and dehyphenate text copied from PDFs"
+license = "MIT"
+repository = "https://github.com/timothyandrew/reflow"
+
+[[bin]]
+name = "rf"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+regex = "1"
+
+[profile.release]
+lto = true
+strip = true
