@@ -6,16 +6,19 @@ use regex::Regex;
 
 /// Unwrap and dehyphenate text copied from PDFs.
 ///
-/// Reads from stdin, writes reflowed paragraphs to stdout. Joins line-broken
-/// words ("proces-\nsors" -> "processors"), preserves intentional compound
-/// hyphens ("single-instruction-\nmultiple-data" -> "single-instruction-multiple-data"),
+/// By default, reads from stdin and writes reflowed paragraphs to stdout.
+/// With `-c`/`--clipboard`, reads from the macOS clipboard (`pbpaste`) and
+/// writes the result back to the clipboard (`pbcopy`).
+///
+/// Joins line-broken words ("proces-\nsors" -> "processors"), preserves
+/// intentional compound hyphens ("single-instruction-\nmultiple-data"),
 /// collapses internal whitespace, and keeps blank-line paragraph breaks.
 #[derive(Parser)]
 #[command(version, about, long_about = None)]
 struct Args {
-    /// Also pipe the result through `pbcopy` (macOS clipboard).
+    /// Read from the macOS clipboard and write the result back to it.
     #[arg(short, long)]
-    copy: bool,
+    clipboard: bool,
 
     /// Normalize curly quotes/apostrophes to ASCII (' and ").
     #[arg(short = 'q', long, default_value_t = true)]
@@ -25,21 +28,26 @@ struct Args {
 fn main() -> io::Result<()> {
     let args = Args::parse();
 
-    let mut input = String::new();
-    io::stdin().read_to_string(&mut input)?;
+    let input = if args.clipboard {
+        pbpaste()?
+    } else {
+        let mut buf = String::new();
+        io::stdin().read_to_string(&mut buf)?;
+        buf
+    };
 
     let mut out = reflow(&input);
     if args.normalize_quotes {
         out = normalize_quotes(&out);
     }
 
-    io::stdout().write_all(out.as_bytes())?;
-    if !out.ends_with('\n') {
-        io::stdout().write_all(b"\n")?;
-    }
-
-    if args.copy {
+    if args.clipboard {
         pbcopy(&out)?;
+    } else {
+        io::stdout().write_all(out.as_bytes())?;
+        if !out.ends_with('\n') {
+            io::stdout().write_all(b"\n")?;
+        }
     }
 
     Ok(())
@@ -92,6 +100,11 @@ fn pbcopy(s: &str) -> io::Result<()> {
     }
     child.wait()?;
     Ok(())
+}
+
+fn pbpaste() -> io::Result<String> {
+    let output = Command::new("pbpaste").output()?;
+    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
 #[cfg(test)]

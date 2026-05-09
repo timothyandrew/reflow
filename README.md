@@ -14,9 +14,9 @@ cargo install --git https://github.com/timothyandrew/reflow
 ## Usage
 
 ```sh
-pbpaste | rf              # write reflowed text to stdout
-pbpaste | rf -c           # also copy the result to the clipboard
-pbpaste | rf > out.txt
+pbpaste | rf              # read stdin, write stdout
+rf -c                     # read clipboard, write back to clipboard
+rf < input.txt > out.txt
 ```
 
 ### What it does
